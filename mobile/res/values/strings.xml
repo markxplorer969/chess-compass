@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Chess Compass</string>
+    <string name="service_label">Chess Compass</string>
+    <string name="acc_desc">Membaca posisi papan chess.com dan menampilkan langkah terbaik Stockfish di overlay.</string>
+</resources>

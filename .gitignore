@@ -1,0 +1,7 @@
+node_modules/
+stockfish.exe
+chess-compass-extension.zip
+mobile/dist/*.apk
+mobile/dist/*.idsig
+tests/tmp/
+*.log
