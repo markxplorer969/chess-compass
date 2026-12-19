@@ -25,6 +25,7 @@ public class OverlayController {
 
     public interface Host {
         void onPresetCycle();
+        void onSafeCycle();
     }
 
     public static class UiResult {
@@ -64,6 +65,7 @@ public class OverlayController {
     private final TextView evalText;
     private final TextView metaText;
     private final TextView presetBtn;
+    private final TextView safeBtn;
 
     private boolean arrowAdded = false;
     private boolean panelAdded = false;
@@ -220,8 +222,21 @@ public class OverlayController {
         });
         footer.addView(presetBtn, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
+        safeBtn = new TextView(ctx);
+        safeBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        safeBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        safeBtn.setGravity(Gravity.CENTER);
+        safeBtn.setPadding(dp(10), dp(5), dp(10), dp(5));
+        safeBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { host.onSafeCycle(); }
+        });
+        LinearLayout.LayoutParams safeLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        safeLp.leftMargin = dp(6);
+        footer.addView(safeBtn, safeLp);
+        updateSafeLabel();
+
         TextView dragHint = new TextView(ctx);
-        dragHint.setText("geser header buat pindah");
+        dragHint.setText("geser");
         dragHint.setTextColor(0xFF64748B);
         dragHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
         dragHint.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
@@ -385,6 +400,13 @@ public class OverlayController {
         presetBtn.setText(Prefs.presetLabel(Prefs.preset(ctx)));
     }
 
+    public void updateSafeLabel() {
+        boolean on = Prefs.safeMode(ctx);
+        safeBtn.setText(on ? "Aman: ON" : "Aman: OFF");
+        safeBtn.setTextColor(on ? 0xFF86EFAC : 0xFFCBD5E1);
+        safeBtn.setBackground(roundBg(on ? 0xFF14321F : 0xFF262A35, 8, on ? 0x5534D399 : 0x1AFFFFFF, 1));
+    }
+
     private void setBadge(String text, int color) {
         if (text == null || text.isEmpty()) {
             badgeText.setVisibility(View.GONE);
@@ -426,6 +448,7 @@ public class OverlayController {
         m.append("sumber: ").append(r.source);
         if (r.ply >= 0) m.append(" · ply ").append(r.ply);
         m.append(" · bawah = ").append(r.whiteAtBottom ? "Putih (kita)" : "Hitam (kita)");
+        if (Prefs.safeMode(ctx) && myTurn) m.append(" · aman");
         metaText.setText(m.toString());
         shortMove.setText("...");
         expandBtn.setTextColor(0xFF38BDF8);
@@ -448,6 +471,7 @@ public class OverlayController {
         m.append("depth ").append(u.depth);
         if (u.pvLine != null && !u.pvLine.isEmpty()) m.append(" · pv ").append(u.pvLine);
         m.append(" · ").append(u.board.source).append(" · ").append(u.appLabel);
+        if (Prefs.safeMode(ctx) && u.myTurn) m.append(" · aman");
         metaText.setText(m.toString());
         shortMove.setText(move);
         expandBtn.setTextColor(arrowColor);

@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
     private TextView chipOverlay, chipAccess, testResult;
     private TextView[] presetButtons = new TextView[3];
     private TextView presetHint;
+    private TextView safeToggle;
     private EngineController testEngine;
 
     @Override
@@ -92,7 +93,7 @@ public class MainActivity extends Activity {
         LinearLayout c2 = card();
         c2.addView(tv("LANGKAH 2 · SERVICE AKSESIBILITAS", 11, MUTED, true));
         c2.addView(spacer(6));
-        c2.addView(tv("Aktifkan “Chess Compass” di menu Aksesibilitas / Accessibility. Service ini membaca label kotak papan chess.com, bukan layar, jadi tidak perlu screenshot.\nAndroid 13+: kalau Chess Compass abu-abu/tidak bisa diaktifkan (aplikasi sideload), buka Info aplikasi → tombol ⋮ kanan atas → Izinkan pengaturan terbatas, lalu aktifkan lagi.", 13, TEXT, false));
+        c2.addView(tv("Aktifkan “Papan Bantuan” (Chess Compass) di menu Aksesibilitas / Accessibility. Service ini membaca label kotak papan chess.com, bukan layar, jadi tidak perlu screenshot.\nAndroid 13+: kalau Papan Bantuan abu-abu/tidak bisa diaktifkan (aplikasi sideload), buka Info aplikasi → tombol ⋮ kanan atas → Izinkan pengaturan terbatas, lalu aktifkan lagi.", 13, TEXT, false));
         c2.addView(spacer(10));
         LinearLayout r2 = new LinearLayout(this);
         r2.setOrientation(LinearLayout.HORIZONTAL);
@@ -141,6 +142,22 @@ public class MainActivity extends Activity {
         c3.addView(presetHint);
         root.addView(c3);
 
+        // Safe mode card (anti-deteksi)
+        LinearLayout cSafe = card();
+        cSafe.addView(tv("MODE AMAN (ANTI-DETEKSI)", 11, MUTED, true));
+        cSafe.addView(spacer(6));
+        cSafe.addView(tv("Bikin main mirip manusia: engine hitung 3 langkah terbaik, sesekali (28%) ambil langkah ke-2/ke-3 yang tetap kuat, dan panah baru muncul setelah jeda pikir 2,2–6 detik. Matikan kalau mau langkah engine murni tanpa jeda.", 13, TEXT, false));
+        cSafe.addView(spacer(10));
+        safeToggle = btn("", false);
+        safeToggle.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Prefs.setSafeMode(MainActivity.this, !Prefs.safeMode(MainActivity.this));
+                updateSafeUi();
+            }
+        });
+        cSafe.addView(safeToggle, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        root.addView(cSafe);
+
         // Test card
         LinearLayout c4 = card();
         c4.addView(tv("TES ENGINE", 11, MUTED, true));
@@ -166,8 +183,9 @@ public class MainActivity extends Activity {
                 "1. Aktifkan dua izin di atas (cukup sekali).\n" +
                 "2. Buka chess.com, main vs bot / live / puzzle. Panel + panah muncul otomatis tiap langkah.\n" +
                 "3. Panah = langkah terbaik Stockfish untuk pemain yang sedang jalan. Hijau = PASTI MENANG, biru = UNGGUL/SEIMBANG, merah = TERTEKAN/KALAH.\n" +
-                "4. Geser panel lewat header-nya; tombol – menyusutkan jadi koin ♞. Tombol Cepat/Normal/Dalam mengganti kekuatan engine.\n" +
-                "5. Kalau HP mematikan service: matikan optimasi baterai untuk Chess Compass dan izinkan autostart (khusus merek tertentu).",
+                "4. Geser panel lewat header-nya; tombol – menyusutkan jadi koin ♞. Tombol Cepat/Normal/Dalam mengganti kekuatan engine. Tombol Aman: ON/OFF di panel = mode anti-deteksi (variasi langkah + jeda pikir).\n" +
+                "5. Kalau HP mematikan service: matikan optimasi baterai untuk Chess Compass dan izinkan autostart (khusus merek tertentu).\n" +
+                "6. Mode Aman cuma bikin pola main lebih mirip manusia; tetap main wajar (jangan tiap game, jangan selalu menang telak) supaya tidak dicurigai.",
                 13, TEXT, false));
         root.addView(c5);
 
@@ -184,6 +202,7 @@ public class MainActivity extends Activity {
         super.onResume();
         refreshStatus();
         updatePresetUi();
+        updateSafeUi();
     }
 
     @Override
@@ -225,6 +244,13 @@ public class MainActivity extends Activity {
             presetButtons[i].setBackground(roundBg(active ? GREEN : 0xFF242A34, 10, active ? GREEN : 0x33FFFFFF, 1));
         }
         presetHint.setText(Prefs.PRESET_HINT[p] + " per langkah · tersimpan otomatis");
+    }
+
+    private void updateSafeUi() {
+        boolean on = Prefs.safeMode(this);
+        safeToggle.setText(on ? "Mode Aman: ON" : "Mode Aman: OFF");
+        safeToggle.setTextColor(on ? 0xFF052E16 : 0xFFE2E8F0);
+        safeToggle.setBackground(roundBg(on ? GREEN : 0xFF242A34, 10, on ? GREEN : 0x33FFFFFF, 1));
     }
 
     private void runEngineTest() {

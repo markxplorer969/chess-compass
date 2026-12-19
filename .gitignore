@@ -1,4 +1,5 @@
 node_modules/
+mobile/build/
 stockfish.exe
 chess-compass-extension.zip
 mobile/dist/*.apk

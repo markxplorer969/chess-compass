@@ -10,6 +10,7 @@ public final class Prefs {
     public static final String KEY_PANEL_X = "panel_x";
     public static final String KEY_PANEL_Y = "panel_y";
     public static final String KEY_COLLAPSED = "collapsed";
+    public static final String KEY_SAFE_MODE = "safe_mode";   // mode aman: variasi langkah + jeda pikir
 
     public static final String[] PRESET_NAMES = {"Cepat", "Normal", "Dalam"};
     public static final int[] PRESET_DEPTH = {14, 18, 22};
@@ -32,6 +33,14 @@ public final class Prefs {
 
     public static String presetLabel(int p) {
         return PRESET_NAMES[Math.max(0, Math.min(2, p))] + " ▾";
+    }
+
+    public static boolean safeMode(Context c) {
+        return get(c).getBoolean(KEY_SAFE_MODE, true);
+    }
+
+    public static void setSafeMode(Context c, boolean on) {
+        get(c).edit().putBoolean(KEY_SAFE_MODE, on).apply();
     }
 
     private Prefs() {}

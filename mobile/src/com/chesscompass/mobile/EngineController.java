@@ -42,6 +42,20 @@ public class EngineController {
         public long nodes;
         public long timeMs;
         public final List<String> pv = new ArrayList<String>();
+        public final List<Candidate> candidates = new ArrayList<Candidate>();
+    }
+
+    /** One MultiPV line: rank 1 = best move, rank 2/3 = alternatives for Mode Aman. */
+    public static class Candidate {
+        public int rank = 1;
+        public String move;      // first move of pv (UCI)
+        public int depth;
+        public int scoreType;    // 0 = cp, 1 = mate (POV = side to move)
+        public int scoreValue;
+        public boolean hasScore;
+        public long nodes;
+        public long timeMs;
+        public final List<String> pv = new ArrayList<String>();
     }
 
     public interface Listener { void onResult(Result r); }
@@ -138,7 +152,7 @@ public class EngineController {
         if (line.startsWith("uciok")) {
             sendRaw("setoption name Threads value 1");
             sendRaw("setoption name Hash value 16");
-            sendRaw("setoption name MultiPV value 1");
+            sendRaw("setoption name MultiPV value 3");
             sendRaw("isready");
         } else if (line.startsWith("readyok")) {
             ready = true;
@@ -156,6 +170,22 @@ public class EngineController {
             String[] parts = line.trim().split("\\s+");
             if (parts.length >= 2 && !"(none)".equals(parts[1])) acc.bestmove = parts[1];
             if (acc.timeMs <= 0) acc.timeMs = System.currentTimeMillis() - searchStart;
+            Candidate top = findCandidate(acc, 1);
+            if (top == null && acc.bestmove != null) {
+                top = new Candidate();
+                top.rank = 1;
+                top.move = acc.bestmove;
+                top.depth = acc.depth;
+                top.scoreType = acc.scoreType;
+                top.scoreValue = acc.scoreValue;
+                top.hasScore = acc.hasScore;
+                top.nodes = acc.nodes;
+                top.timeMs = acc.timeMs;
+                top.pv.addAll(acc.pv);
+                acc.candidates.add(top);
+            } else if (top != null && top.move == null && acc.bestmove != null) {
+                top.move = acc.bestmove;
+            }
             Result r = acc;
             Request done = current;
             current = null;
@@ -173,18 +203,24 @@ public class EngineController {
         }
     }
 
+    private static Candidate findCandidate(Result r, int rank) {
+        for (Candidate c : r.candidates) if (c.rank == rank) return c;
+        return null;
+    }
+
     private void parseInfo(String line) {
         String[] p = line.trim().split("\\s+");
-        int depth = acc.depth;
-        long nodes = acc.nodes, time = acc.timeMs;
-        int scoreType = acc.scoreType, scoreValue = acc.scoreValue;
-        boolean hasScore = acc.hasScore;
+        int depth = 0, rank = 1, scoreType = 0, scoreValue = 0;
+        boolean hasScore = false;
+        long nodes = 0, time = 0;
         List<String> pv = null;
         for (int i = 1; i < p.length; i++) {
             String tok = p[i];
             try {
                 if ("depth".equals(tok) && i + 1 < p.length) {
                     depth = Math.max(depth, Integer.parseInt(p[i + 1]));
+                } else if ("multipv".equals(tok) && i + 1 < p.length) {
+                    rank = Math.max(1, Integer.parseInt(p[i + 1]));
                 } else if ("score".equals(tok) && i + 2 < p.length) {
                     String kind = p[i + 1], val = p[i + 2];
                     int v = Integer.parseInt(val);
@@ -194,8 +230,6 @@ public class EngineController {
                     nodes = Long.parseLong(p[i + 1]);
                 } else if ("time".equals(tok) && i + 1 < p.length) {
                     time = Long.parseLong(p[i + 1]);
-                } else if ("multipv".equals(tok) && i + 1 < p.length) {
-                    if (Integer.parseInt(p[i + 1]) > 1) return;
                 } else if ("pv".equals(tok)) {
                     pv = new ArrayList<String>();
                     for (int j = i + 1; j < p.length; j++) pv.add(p[j]);
@@ -203,14 +237,30 @@ public class EngineController {
                 }
             } catch (NumberFormatException ignored) {}
         }
-        if (pv != null && !pv.isEmpty()) {
+        if (pv == null || pv.isEmpty()) return; // only lines with a move list are useful
+
+        Candidate c = findCandidate(acc, rank);
+        if (c == null) {
+            c = new Candidate();
+            c.rank = rank;
+            acc.candidates.add(c);
+        }
+        c.pv.clear();
+        c.pv.addAll(pv);
+        c.move = pv.get(0);
+        if (depth > 0) c.depth = depth;
+        if (hasScore) { c.scoreType = scoreType; c.scoreValue = scoreValue; c.hasScore = true; }
+        if (nodes > 0) c.nodes = nodes;
+        if (time > 0) c.timeMs = time;
+
+        if (rank == 1) {
             acc.pv.clear();
             acc.pv.addAll(pv);
+            if (depth > 0) acc.depth = Math.max(acc.depth, depth);
+            if (hasScore) { acc.scoreType = scoreType; acc.scoreValue = scoreValue; acc.hasScore = true; }
+            if (nodes > 0) acc.nodes = nodes;
+            if (time > 0) acc.timeMs = time;
         }
-        acc.depth = depth;
-        if (hasScore) { acc.scoreType = scoreType; acc.scoreValue = scoreValue; acc.hasScore = true; }
-        if (nodes > 0) acc.nodes = nodes;
-        if (time > 0) acc.timeMs = time;
     }
 
     private void startRequest(Request req) {

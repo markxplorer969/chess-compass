@@ -71,11 +71,13 @@ Ada di `extension/` - Stockfish 16 WASM jalan lokal di browser, panah langkah di
 
 ## APK Android (langsung di APK chess.com)
 
-Ada di `mobile/` - overlay + AccessibilityService yang baca papan APK chess.com dan jalanin Stockfish 16 native di HP (offline, tanpa izin INTERNET). File siap pasang: `mobile/dist/ChessCompass-mobile.apk` (33 MB, arm64). Penjelasan lengkap + hasil uji ada di [mobile/README.md](mobile/README.md).
+Ada di `mobile/` - overlay + AccessibilityService yang baca papan APK chess.com dan jalanin Stockfish 16 native di HP (offline, tanpa izin INTERNET). File siap pasang: `mobile/dist/ChessCompass-mobile.apk` (33 MB, arm64, **v1.1.0**). Penjelasan lengkap + hasil uji ada di [mobile/README.md](mobile/README.md).
+
+Sejak **v1.1.0** ada **Mode Aman (anti-deteksi)** yang aktif default: engine pakai MultiPV 3 dan sesekali (28%) memilih kandidat ke-2/ke-3 yang tetap kuat, plus jeda pikir acak 2,2-6 detik sebelum panah muncul. Bisa dimatikan lewat kartu MODE AMAN di app atau tombol `Aman: ON/OFF` di panel overlay.
 
 ## Download
 
-Unduh binary siap pakai dari [Release v1.0.0](https://github.com/markxplorer969/chess-compass/releases/tag/v1.0.0):
+Unduh binary siap pakai dari [Release v1.1.0](https://github.com/markxplorer969/chess-compass/releases/tag/v1.1.0):
 
-- **APK Android (arm64):** [ChessCompass-mobile.apk](https://github.com/markxplorer969/chess-compass/releases/download/v1.0.0/ChessCompass-mobile.apk)
-- **Extension Chrome (MV3):** [chess-compass-extension.zip](https://github.com/markxplorer969/chess-compass/releases/download/v1.0.0/chess-compass-extension.zip)
+- **APK Android (arm64):** [ChessCompass-mobile.apk](https://github.com/markxplorer969/chess-compass/releases/download/v1.1.0/ChessCompass-mobile.apk)
+- **Extension Chrome (MV3):** [chess-compass-extension.zip](https://github.com/markxplorer969/chess-compass/releases/download/v1.1.0/chess-compass-extension.zip)
